@@ -2346,7 +2346,7 @@ function buildAgua(){
 
 /* ============ missões do dia: uma vez por dia, com pontos ============ */
 var MIS=[
-  {k:'planta',pts:10},{k:'luz',pts:10},{k:'geral',pts:20},{k:'papel',pts:10},{k:'agua',pts:10},{k:'quadro',pts:50},{k:'quebra',pts:10},{k:'cafe',pts:10},{k:'alonga',pts:50},{k:'hidrat',pts:20},{k:'ponto',pts:10},{k:'jaleco',pts:10},{k:'luvas',pts:10}
+  {k:'planta',pts:10},{k:'luz',pts:10},{k:'geral',pts:20},{k:'papel',pts:10},{k:'agua',pts:10},{k:'quadro',pts:50},{k:'quebra',pts:10},{k:'cafe',pts:10},{k:'alonga',pts:50},{k:'hidrat',pts:20},{k:'ponto',pts:10},{k:'jaleco',pts:10},{k:'luvas',pts:10},{k:'livro',pts:50}
 ],MIS_NOTA_PTS=5;
 var FRUTA_PTS=10,FRUTA_PENA=20,FRUTA_MSG='No laboratório, fruta é todo dia!',FRUTA_EXCESSO='Algum colaborador pode ficar sem fruta!';
 var SUDOKU_PTS=50;
@@ -3636,7 +3636,7 @@ async function bkSendNow(){
     var lv=r&&r.payload&&r.payload.livro;
     if(!lv)throw new Error('resposta sem o livro');
     bkAdd(lv,cov.url);
-    sfx.done();toast('Livro colocado na estante');
+    sfx.done();toast('Livro colocado na estante');missAward('livro','Parabéns por indicar um livro! Boa leitura para todo mundo!');
     bkFile=null;bkCoverP=null;bkTitleEl.value='';bkDropT.textContent='Arraste um PDF ou uma imagem para cá ou clique para escolher';bkShowPrev(null);
     bkSay(bkSt,'Livro «'+title+'» colocado na estante.','ok');
   }catch(e){bkSay(bkSt,'Não foi possível enviar: '+bkErrMsg(e)+'.','err');}
@@ -4069,7 +4069,7 @@ var UNI_MSG='Parabéns por usar o uniforme no ambiente de trabalho!',
 function lockPointer(){
   try{var r=canvas.requestPointerLock();if(r&&r.catch)r.catch(function(){dragLook=true;});}catch(e){dragLook=true;}
 }
-async function walkTo(x,z,yaw,pitch,ms){
+async function walkToPose(x,z,yaw,pitch,ms){
   var x0=player.x,z0=player.z,y0=player.yaw,p0=player.pitch,dy=yaw-y0;
   while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
   await tween(ms,function(k){player.x=lerp(x0,x,k);player.z=lerp(z0,z,k);player.yaw=y0+dy*k;player.pitch=lerp(p0,pitch,k);});
@@ -4079,7 +4079,7 @@ async function baterPonto(kind){
   var saida=kind==='out';
   if(!saida&&missSt.done.ponto){toast('Ponto de entrada já registrado hoje.');return;}
   vestBusy=true;state='task';keys={};setPrompt('');
-  await walkTo(-3.2,5.95,0,0,650);
+  await walkToPose(-3.2,5.95,0,0,650);
   var pit0=player.pitch;
   await Promise.all([poseHand(R,{x:.12,y:-.1,z:-.56,rx:1.2,ry:-.1,rz:0},550),tween(550,function(k){player.pitch=lerp(pit0,-.22,k);})]);
   await sleep(150);
@@ -4104,7 +4104,7 @@ async function doCoat(){
   if(vestBusy||state!=='play')return;
   if(missSt.done.jaleco){toast('Você já está de jaleco.');return;}
   vestBusy=true;state='task';keys={};setPrompt('');
-  await walkTo(-5.5,3.4,Math.PI/2,0,650);
+  await walkToPose(-5.5,3.4,Math.PI/2,0,650);
   var x0=player.x;
   await Promise.all([
     tween(750,function(k){player.x=lerp(x0,-5.95,k);}),
@@ -4134,7 +4134,7 @@ async function doGloves(){
   if(vestBusy||state!=='play')return;
   if(missSt.done.luvas){toast('Você já está de luvas.');return;}
   vestBusy=true;state='task';keys={};setPrompt('');
-  await walkTo(-5.5,2.4,Math.PI/2,-.1,650);
+  await walkToPose(-5.5,2.4,Math.PI/2,-.1,650);
   var x0=player.x;
   await Promise.all([
     tween(650,function(k){player.x=lerp(x0,-5.8,k);}),
@@ -5016,7 +5016,7 @@ if(DEBUG){window.__lab={arv:{ids:function(){return ARV_PECAS.map(function(x){ret
   skip:function(){state='play';hands.visible=true;coatW.visible=false;R.cs.visible=L.cs.visible=true;R.gl.visible=L.gl.visible=true;$('#title').hidden=true;$('#cross').hidden=false;$('#mute').hidden=false;dragLook=true;$('#mis').hidden=false;missRender();},
   doInteract:doInteract,live:live,shelfMap:shelfMap,takePiece:takePiece,choose:choose,piecesAllFn:function(){return piecesAll;},printDebug:function(f){var p=toggles.printer;p.p=f;},openPrinter:openPrinter,hist:hist,openBrowser:openBrowser,avatars:avatars,onRoomPeers:onRoomPeers,wave:wave,openBoard:openBoard,look:function(x,z,yaw,pitch){player.x=x;player.z=z;player.yaw=yaw;player.pitch=pitch||0;},openTV:openTV,openArq:openArq,miss:function(){return missSt;},regarPlanta:regarPlanta,jogarPapel:jogarPapel,papers:papers,drops:drops,ajeitarCadeira:ajeitarCadeira,limparMesa:limparMesa,organizarArmario:organizarArmario,cubeClick:cubeClick,cube:cube,chairG:chairG,missPush:missPush,missInfo:function(){return {lamp:toggles.lamp.on,faucet:toggles.faucet.on,papers:papers.map(function(p){return p.visible;})};},arqSt:arqSt,arqPick:arqPick,tvGo:tvGo,tvInfo:function(){return {cur:tvCur,near:tvNear,k:tvK,busy:tvBusy};},toggles:toggles,doCoat:doCoat,doGloves:doGloves};}
 if(DEBUG&&window.__lab){window.__lab.cur={st:function(){return curSt;},data:CURSOS,areas:CUR_AREAS,open:openCursos,tab:curShowTab,pick:curPick,send:curSend,sel:function(k){curSel=k;curSelEl.value=k;curFiles={cert:null,rel:null};curRenderSlots();},pts:curPts,mon:function(){return toggles.mon0;}};}
-if(DEBUG&&window.__lab){window.__lab.missSt=function(){return missSt;};window.__lab.cube=function(){return cube;};window.__lab.curState=function(){return state;};window.__lab.lamp=function(){return ql;};}
+if(DEBUG&&window.__lab){window.__lab.missSt=function(){return missSt;};window.__lab.cube=function(){return cube;};window.__lab.curState=function(){return state;};window.__lab.lamp=function(){return ql;};window.__lab.baterPonto=baterPonto;}
 if(DEBUG&&window.__lab){window.__lab.sdk={st:function(){return sdk;},open:openSudoku,set:sdkSet,make:sdkMake,solver:sdkSolver,fresh:sdkNew,sel:function(i){sdk.sel=i;sdkRender();},check:sdkCheck,conf:sdkConflicts,tex:function(){return sdkTex;},cells:function(){return sdkCells;}};}
 if(DEBUG&&window.__lab){window.__lab.bk={list:function(){return bkList;},set:function(l){bkList=l;bkApply3D();},open:openLivros,slots:bkSlots,covers:function(){return bkCovers;},pick:bkPick,send:bkSendNow,tab:bkSetTab,render:bkRenderGrid,refresh:bkRefresh,root:function(){return bkSlots[0].g.parent;}};}
 if(DEBUG&&window.__lab){window.__lab.vid={st:function(){return vidSt;},ready:function(){return vidReady;},dirty:function(){return vidDirty;},pct:vidPct,cov:function(){return vidCov;},total:vidTotal,tick:vidTick,open:function(i){tvCur=i;openTV();}};}
