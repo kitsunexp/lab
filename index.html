@@ -3452,7 +3452,7 @@ function buildLibrary(){
   var sdp=new THREE.Mesh(new THREE.PlaneGeometry(.38,.38),new THREE.MeshPhongMaterial({map:sdkTex.t,shininess:4,specular:0x111111}));
   sdp.rotation.x=-Math.PI/2;sdp.rotation.z=Math.PI;sdp.position.set(0,.0075,0);sdg.add(sdp);
   var pcl=bx(.17,.011,.011,0xffb23e,.13,.0115,.19,sdg);pcl.rotation.y=-.6;
-  addI(sdg,function(){return 'Jogar sudoku \u00b7 +'+SUDOKU_PTS+' pontos por sudoku resolvido';},function(){openSudoku();});
+  addI(sdg,function(){return (sdkLocked()?'Sudoku de hoje j\u00e1 conclu\u00eddo \u00b7 volte amanh\u00e3':'Jogar sudoku \u00b7 +'+SUDOKU_PTS+' pontos (uma vez ao dia)');},function(){openSudoku();});
   bx(2.6,.42,.45,0x59656f,1.9,.21,9.35);bx(2.5,.08,.4,0x1e9c8f,1.9,.46,9.35);col(1.9,9.35,2.6,.5);
   var qs=ctex(560,170,function(c,w,h){drawSign(c,w,h,'SILÊNCIO, POR FAVOR','AQUI SE LÊ','#16242c','#e9eff3');});
   planeTex(1.5,.455,qs,1.9,1.95,9.59,world,Math.PI);
@@ -3785,7 +3785,9 @@ function sdkMake(){
   }
   return {puz:puz,sol:full};
 }
+function sdkLocked(){return (missSt.sudokus||0)>=1;}
 function sdkNew(){
+  if(sdkLocked()&&sdk.done)return;
   var p=sdkMake(),i;
   sdk.puz=p.puz;sdk.sol=p.sol;sdk.val=p.puz.slice();sdk.nts=[];for(i=0;i<81;i++)sdk.nts.push(0);
   sdk.done=false;sdk.t0=Date.now();sdk.tEnd=0;sdk.notes=false;
@@ -3842,14 +3844,14 @@ function sdkRender(){
     b.setAttribute('aria-label','Linha '+(r+1)+', coluna '+(c+1)+', '+(v?('valor '+v+(given?', fixo':'')):(hasN?'vazia com anotações':'vazia')));
   }
   if(sdkNoteBtn)sdkNoteBtn.setAttribute('aria-pressed',String(sdk.notes));
-  sdkPadBtns.forEach(function(b){b.disabled=sdk.done;});
+  var lk=sdkLocked();sdkPadBtns.forEach(function(b){b.disabled=sdk.done||lk;});
   var n=sdkEmpties();sdkLeftEl.textContent=sdk.done?'Concluído':'Faltam '+n+(n===1?' casa':' casas');
-  $('#sdkNew').className=sdk.done?'btn':'ghost';
-  var hoje=missSt.sudokus||0;
-  sdkInfoEl.textContent='Cada sudoku concluído vale +'+SUDOKU_PTS+' pontos. Hoje: '+hoje+(hoje===1?' concluído':' concluídos')+'. Teclas: 1–9, Apagar, N (anotação), setas.';
+  var nb=$('#sdkNew');nb.className=(sdk.done&&!lk)?'btn':'ghost';nb.disabled=lk;
+  sdkInfoEl.textContent=lk?'Sudoku de hoje concluído (+'+SUDOKU_PTS+' pontos). Você pode jogar um novo sudoku amanhã, a partir das 8h.':'O sudoku vale +'+SUDOKU_PTS+' pontos e só pode ser concluído uma vez ao dia. Teclas: 1–9, Apagar, N (anotação), setas.';
 }
 function sdkSet(i,d){
   if(sdk.done||sdk.puz[i])return;
+  if(sdkLocked()){sdkSay('Você já concluiu o sudoku de hoje. Volte amanhã, a partir das 8h!','err');return;}
   if(d>0&&sdk.notes){if(!sdk.val[i])sdk.nts[i]^=(1<<d);}
   else if(d===0){sdk.val[i]=0;sdk.nts[i]=0;}
   else{
@@ -3867,11 +3869,10 @@ function sdkFinish(){
   sdk.done=true;sdk.tEnd=Date.now();
   missSudoku();
   sdkRender();
-  sdkSay('Sudoku concluído em '+sdkFmt(sdk.tEnd-sdk.t0)+'! +'+SUDOKU_PTS+' pontos. Toque em "Novo sudoku" para jogar de novo com números diferentes.','ok');
-  try{$('#sdkNew').focus();}catch(e){}
+  sdkSay('Sudoku concluído em '+sdkFmt(sdk.tEnd-sdk.t0)+'! +'+SUDOKU_PTS+' pontos. Volte amanhã, a partir das 8h, para um novo sudoku.','ok');
 }
 function sdkCheck(){
-  if(sdk.done)return;
+  if(sdk.done||sdkLocked())return;
   var wrong=0,i;
   for(i=0;i<81;i++)if(sdk.val[i]&&sdk.val[i]!==sdk.sol[i]){wrong++;}
   var n=sdkEmpties();
@@ -3895,7 +3896,7 @@ sdkEl.addEventListener('keydown',function(e){
   else if(k==='ArrowLeft'){e.preventDefault();sdkMove(0,-1);}
   else if(k==='ArrowRight'){e.preventDefault();sdkMove(0,1);}
 });
-$('#sdkNew').addEventListener('click',function(){sdkNew();sdkCells[sdk.sel].focus();});
+$('#sdkNew').addEventListener('click',function(){if(sdkLocked())return;sdkNew();sdkCells[sdk.sel].focus();});
 $('#sdkCheck').addEventListener('click',sdkCheck);
 $('#sdkClose').addEventListener('click',function(){closeModal();});
 function sdkDraw(c,w,h){
@@ -3910,8 +3911,8 @@ function sdkDraw(c,w,h){
   for(i=0;i<81;i++){var v=sdk.val[i];if(!v)continue;c.fillStyle=sdk.puz[i]?'#1d1d1d':'#1f5fbf';c.fillText(String(v),m+(i%9+.5)*s,m+(((i/9)|0)+.5)*s+1);}
 }
 function openSudoku(){
-  if(sdk.done)sdkNew();
-  sdkSay('','');sdkRender();sfx.pick();
+  if(sdk.done&&!sdkLocked())sdkNew();
+  sdkSay(sdkLocked()&&!sdk.done?'Você já concluiu o sudoku de hoje. Volte amanhã, a partir das 8h!':'','');sdkRender();sfx.pick();
   clearInterval(sdkTimer);
   sdkTimer=setInterval(function(){
     if(sdkEl.hidden){clearInterval(sdkTimer);return;}
